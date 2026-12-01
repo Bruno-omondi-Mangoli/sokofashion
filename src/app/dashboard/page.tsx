@@ -80,6 +80,13 @@ function shopActions(slug: string) {
       variant: 'secondary' as const,
       ownerOnly: true,
     },
+    {
+      href: `/dashboard/payment-info/${slug}`,
+      label: 'Payment details',
+      text: 'Tell buyers where to send M-Pesa, such as your Till or Paybill number.',
+      variant: 'secondary' as const,
+      ownerOnly: true,
+    },
   ];
 }
 
