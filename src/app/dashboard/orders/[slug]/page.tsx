@@ -20,6 +20,7 @@ import { findMemberShop } from '@/features/shops/access';
 import { getCurrencyMinorUnits } from '@/features/storefront/queries';
 import { SHOP_LINK_PATTERN } from '@/features/storefront/view';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getWaitingCodeOrderIds } from '@/features/payments/queries';
 
 export const metadata: Metadata = { title: 'Orders' };
 
@@ -53,6 +54,7 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
   /* Orders whose 24 hours ran out give their stock back before the list is read */
   await releaseExpiredOrders(supabase, shop.id);
   const orders = await getShopOrders(supabase, shop.id, filter);
+  const waitingCodes = await getWaitingCodeOrderIds(supabase, shop.id);
   const units = await getCurrencyMinorUnits(orders[0]?.currency_code ?? 'KES');
 
   const base = `/dashboard/orders/${shop.slug}`;
@@ -108,7 +110,12 @@ export default async function OrdersPage({ params, searchParams }: OrdersPagePro
                   >
                     {order.reference}
                   </Link>
-                  <Badge tone={statusTones[order.status]}>{statusLabels[order.status]}</Badge>
+                  <div className="flex flex-wrap gap-1">
+                    {waitingCodes.has(order.id) ? (
+                      <Badge tone="owner">M-Pesa code waiting</Badge>
+                    ) : null}
+                    <Badge tone={statusTones[order.status]}>{statusLabels[order.status]}</Badge>
+                  </div>
                 </div>
                 <p className="text-ink text-base">{order.buyer_name}</p>
                 <p className="text-ink text-lg font-semibold">

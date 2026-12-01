@@ -24,3 +24,22 @@ export async function getOrderPayments(
   }
   return parsed.data;
 }
+
+/* Which orders have an M-Pesa code waiting for the team. Row security only lets team members read payments. */
+export async function getWaitingCodeOrderIds(
+  supabase: SupabaseClient,
+  shopId: string,
+): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('payments')
+    .select('order_id')
+    .eq('shop_id', shopId)
+    .eq('status', 'pending')
+    .limit(200);
+  if (error) {
+    console.error('reading waiting codes failed', error.code);
+    return new Set();
+  }
+  const parsed = z.array(z.object({ order_id: z.string() })).safeParse(data);
+  return parsed.success ? new Set(parsed.data.map((row) => row.order_id)) : new Set();
+}

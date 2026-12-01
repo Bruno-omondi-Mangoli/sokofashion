@@ -44,3 +44,33 @@ export async function cancelOrderAction(formData: FormData): Promise<void> {
   revalidatePath('/browse');
   redirect(`/dashboard/orders/${slug}/${orderId}?saved=1`);
 }
+
+/*
+ * Marks a paid order as handed over to the buyer. This only asks.
+ * mark_order_completed decides, and it records who did it and when.
+ */
+export async function completeOrderAction(formData: FormData): Promise<void> {
+  const parsed = cancelSchema.safeParse({
+    orderId: formData.get('orderId'),
+    slug: formData.get('slug'),
+  });
+  if (!parsed.success) {
+    redirect('/dashboard');
+  }
+  const { orderId, slug } = parsed.data;
+
+  const supabase = await createSupabaseServerClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    redirect('/login');
+  }
+
+  const { error } = await supabase.rpc('mark_order_completed', { target_order_id: orderId });
+  if (error) {
+    console.error('mark_order_completed failed', error.code);
+    redirect(`/dashboard/orders/${slug}/${orderId}?problem=handover`);
+  }
+
+  revalidatePath(`/dashboard/orders/${slug}`);
+  redirect(`/dashboard/orders/${slug}/${orderId}?saved=1`);
+}

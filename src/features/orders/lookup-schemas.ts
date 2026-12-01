@@ -18,7 +18,11 @@ export const lookedUpOrderSchema = z
     reference: z.string(),
     status: z.enum(ORDER_STATUSES),
     payment_status: z.enum(['pending', 'confirmed', 'rejected']).nullable(),
-    shop: z.object({ name: z.string(), slug: z.string() }),
+    shop: z.object({
+      name: z.string(),
+      slug: z.string(),
+      payment_instructions: z.string().nullable(),
+    }),
     delivery_method: z.enum(['pickup', 'delivery']),
     delivery_note: z.string().nullable(),
     currency_code: z.string(),

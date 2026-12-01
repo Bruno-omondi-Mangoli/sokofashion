@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { signOutAction } from '@/features/auth/actions';
 import { formatMoney } from '@/features/catalogue/money';
 import { formatPhone, formatWhen, whatsappLink } from '@/features/orders/format';
-import { cancelOrderAction } from '@/features/orders/seller-actions';
+import { cancelOrderAction, completeOrderAction } from '@/features/orders/seller-actions';
 import { getOrderDetail, releaseExpiredOrders } from '@/features/orders/seller-queries';
 import { statusLabels, statusTones } from '@/features/orders/status';
 import { PaymentCard } from '@/features/payments/payment-card';
@@ -77,6 +77,9 @@ export default async function OrderPage({ params, searchParams }: OrderPageProps
         <Alert tone="error">
           That did not work. Only the owner or a manager can cancel an order.
         </Alert>
+      ) : null}
+      {problem === 'handover' ? (
+        <Alert tone="error">That did not work. Only a paid order can be handed over.</Alert>
       ) : null}
 
       <Card>
@@ -160,6 +163,15 @@ export default async function OrderPage({ params, searchParams }: OrderPageProps
         <p className="text-ink-soft text-base">
           Cancelling puts the items back on sale and closes any waiting M-Pesa code.
         </p>
+        {order.status === 'paid' ? (
+          <form action={completeOrderAction}>
+            <input type="hidden" name="orderId" value={order.id} />
+            <input type="hidden" name="slug" value={shop.slug} />
+            <button type="submit" className={buttonClasses('primary', 'w-full')}>
+              Mark as handed over to the buyer
+            </button>
+          </form>
+        ) : null}
         {canCancel ? (
           <form action={cancelOrderAction}>
             <input type="hidden" name="orderId" value={order.id} />

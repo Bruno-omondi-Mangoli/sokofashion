@@ -5,7 +5,7 @@ const order = {
   reference: 'SF-ABC234',
   status: 'awaiting_payment',
   payment_status: null,
-  shop: { name: 'Alpha Shop', slug: 'alphashop' },
+  shop: { name: 'Alpha Shop', slug: 'alphashop', payment_instructions: null },
   delivery_method: 'pickup',
   delivery_note: null,
   currency_code: 'KES',

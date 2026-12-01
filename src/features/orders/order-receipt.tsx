@@ -92,6 +92,11 @@ export function OrderReceipt({
             Pay the shop with M-Pesa. The shop tells you where to send the money. Then type the code
             from the M-Pesa message here.
           </p>
+          {order.shop.payment_instructions ? (
+            <p className="text-ink bg-sand rounded-lg p-3 text-base whitespace-pre-line">
+              {order.shop.payment_instructions}
+            </p>
+          ) : null}
           <PayForm reference={order.reference} phone={buyerPhone} onSent={onPaymentSent} />
         </div>
       ) : null}
