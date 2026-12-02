@@ -101,3 +101,58 @@ export async function rejectPaymentAction(formData: FormData): Promise<void> {
   revalidatePath(`/dashboard/orders/${slug}`);
   redirect(back(slug, orderId, 'saved=1'));
 }
+
+const orderTargetSchema = z.object({
+  orderId: z.string().regex(PRODUCT_ID_PATTERN),
+  slug: z.string().regex(SHOP_LINK_PATTERN),
+});
+
+/*
+ * Marks an order paid in cash. The team member types the cash received. This only asks.
+ * mark_order_paid_cash decides, and it marks the order paid only when the amount equals the total.
+ */
+export async function markPaidCashAction(formData: FormData): Promise<void> {
+  const parsed = orderTargetSchema.safeParse({
+    orderId: formData.get('orderId'),
+    slug: formData.get('slug'),
+  });
+  if (!parsed.success) {
+    redirect('/dashboard');
+  }
+  const { orderId, slug } = parsed.data;
+  const amountText = String(formData.get('amount') ?? '').slice(0, 20);
+
+  const supabase = await createSupabaseServerClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    redirect('/login');
+  }
+
+  const { data: orderRow } = await supabase
+    .from('orders')
+    .select('currency_code')
+    .eq('id', orderId)
+    .maybeSingle();
+  const order = currencyRowSchema.safeParse(orderRow);
+  if (!order.success) {
+    redirect(back(slug, orderId, 'problem=payment'));
+  }
+
+  const units = await getCurrencyMinorUnits(order.data.currency_code);
+  const minor = toMinorUnits(amountText, units);
+  if (minor === null || minor === 0) {
+    redirect(back(slug, orderId, 'problem=amountformat'));
+  }
+
+  const { error } = await supabase.rpc('mark_order_paid_cash', {
+    target_order_id: orderId,
+    received_minor: minor,
+  });
+  if (error) {
+    console.error('mark_order_paid_cash failed', error.code);
+    redirect(back(slug, orderId, `problem=${error.code === 'SF009' ? 'cashamount' : 'payment'}`));
+  }
+
+  revalidatePath(`/dashboard/orders/${slug}`);
+  redirect(back(slug, orderId, 'saved=1'));
+}

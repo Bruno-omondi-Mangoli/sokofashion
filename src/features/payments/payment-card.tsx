@@ -6,7 +6,7 @@ import { formatMoney } from '@/features/catalogue/money';
 import { formatWhen } from '@/features/orders/format';
 import type { OrderStatus } from '@/features/orders/status';
 import type { PaymentRow, PaymentStatus } from './schemas';
-import { confirmPaymentAction, rejectPaymentAction } from './seller-actions';
+import { confirmPaymentAction, markPaidCashAction, rejectPaymentAction } from './seller-actions';
 
 const labels: Record<PaymentStatus, string> = {
   pending: 'Waiting for you',
@@ -54,6 +54,12 @@ export function PaymentCard({ payments, order, slug, units, problem }: PaymentCa
         <Alert tone="error">
           That did not work. The code may already be decided, or the order is no longer waiting for
           payment.
+        </Alert>
+      ) : null}
+      {problem === 'cashamount' ? (
+        <Alert tone="error">
+          That amount does not match the order total, so the order was not marked paid. Count the
+          cash again.
         </Alert>
       ) : null}
 
@@ -104,6 +110,34 @@ export function PaymentCard({ payments, order, slug, units, problem }: PaymentCa
           No code yet. After the buyer pays, they enter the M-Pesa code from their order page and it
           shows here.
         </p>
+      ) : null}
+
+      {open ? (
+        <form action={markPaidCashAction} className="flex flex-col gap-3">
+          <input type="hidden" name="orderId" value={order.id} />
+          <input type="hidden" name="slug" value={slug} />
+          <p className="text-ink text-base">
+            Is the buyer paying in cash? Count the money and type what you received. The order is
+            marked paid only if it equals{' '}
+            {formatMoney(order.total_minor, order.currency_code, units)}. Any waiting M-Pesa code is
+            closed.
+          </p>
+          <label className="flex flex-col gap-1 text-base font-semibold">
+            Cash received ({order.currency_code})
+            <input
+              name="amount"
+              type="text"
+              inputMode="decimal"
+              required
+              maxLength={20}
+              placeholder="1500"
+              className="bg-paper text-ink border-line min-h-12 w-full rounded-lg border px-4 text-base font-normal"
+            />
+          </label>
+          <button type="submit" className={buttonClasses('secondary', 'w-full')}>
+            Mark as paid in cash
+          </button>
+        </form>
       ) : null}
 
       {payments.length > 0 ? (
