@@ -39,6 +39,14 @@ function shopActions(slug: string) {
       ownerOnly: false,
     },
     {
+      href: `/dashboard/money/${slug}`,
+      label: 'Money',
+      text: 'See sales and expenses for a day, and add expenses such as stock, transport and rent.',
+      variant: 'secondary' as const,
+      ownerOnly: false,
+      managersUp: true,
+    },
+    {
       href: `/s/${slug}`,
       label: 'View shop',
       text: 'See your shop the way buyers see it.',
@@ -148,7 +156,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               ) : null}
               <ul className="flex flex-col gap-3">
                 {shopActions(shop.slug)
-                  .filter((action) => !action.ownerOnly || shop.role === 'owner')
+                  .filter(
+                    (action) =>
+                      (!action.ownerOnly || shop.role === 'owner') &&
+                      (!action.managersUp || shop.role !== 'attendant'),
+                  )
                   .map((action) => (
                     <li
                       key={action.href}
