@@ -47,6 +47,20 @@ function shopActions(slug: string) {
       managersUp: true,
     },
     {
+      href: `/dashboard/quick-sale/${slug}`,
+      label: 'Quick sale',
+      text: 'Record a customer who buys in the shop. The stock goes down by what they bought.',
+      variant: 'secondary' as const,
+      ownerOnly: false,
+    },
+    {
+      href: `/dashboard/cash-up/${slug}`,
+      label: 'Cash up',
+      text: 'Count the cash at the end of the day and lock the day.',
+      variant: 'secondary' as const,
+      ownerOnly: true,
+    },
+    {
       href: `/s/${slug}`,
       label: 'View shop',
       text: 'See your shop the way buyers see it.',

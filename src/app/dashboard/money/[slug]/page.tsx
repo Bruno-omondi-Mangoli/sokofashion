@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
@@ -11,7 +12,7 @@ import { formatMoney } from '@/features/catalogue/money';
 import { findMemberShop } from '@/features/shops/access';
 import { getCurrencyMinorUnits } from '@/features/storefront/queries';
 import { SHOP_LINK_PATTERN } from '@/features/storefront/view';
-import { addExpenseAction, voidExpenseAction } from '@/features/money/actions';
+import { addExpenseAction, voidExpenseAction, voidQuickSaleAction } from '@/features/money/actions';
 import {
   EXPENSE_SOURCES,
   categoriesFor,
@@ -28,7 +29,7 @@ import {
 } from '@/features/money/dates';
 import { problemMessage } from '@/features/money/errors';
 import { formatSigned } from '@/features/money/format';
-import { getDailySummary, getDayExpenses } from '@/features/money/queries';
+import { getDailySummary, getDayExpenses, getDayQuickSales } from '@/features/money/queries';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Money' };
@@ -42,6 +43,14 @@ const currencyRowSchema = z.object({ currency_code: z.string() });
 
 const fieldClass =
   'bg-paper text-ink border-line min-h-12 w-full rounded-lg border px-4 text-base font-normal';
+
+function timeLabel(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-KE', {
+    timeZone: 'Africa/Nairobi',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export default async function MoneyPage({ params, searchParams }: MoneyPageProps) {
   const { slug } = await params;
@@ -105,6 +114,7 @@ export default async function MoneyPage({ params, searchParams }: MoneyPageProps
 
   const summary = await getDailySummary(supabase, shop.id, day);
   const expenses = await getDayExpenses(supabase, shop.id, day);
+  const quickSales = await getDayQuickSales(supabase, shop.id, day);
   const money = (minor: number) => formatMoney(minor, code, units);
   const message = problemMessage(problem);
 
@@ -115,6 +125,22 @@ export default async function MoneyPage({ params, searchParams }: MoneyPageProps
 
       <Card>
         <h2 className="font-display text-title text-ink">{shop.name}</h2>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link
+            href={`/dashboard/quick-sale/${shop.slug}`}
+            className={buttonClasses('secondary', 'w-full sm:w-auto')}
+          >
+            Record a quick sale
+          </Link>
+          {isOwner ? (
+            <Link
+              href={`/dashboard/cash-up/${shop.slug}`}
+              className={buttonClasses('secondary', 'w-full sm:w-auto')}
+            >
+              Cash up
+            </Link>
+          ) : null}
+        </div>
         <form method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="flex flex-1 flex-col gap-1 text-base font-semibold">
             Day
@@ -132,6 +158,7 @@ export default async function MoneyPage({ params, searchParams }: MoneyPageProps
           </button>
         </form>
         <p className="text-ink-soft text-sm">Showing {dayLabel(day)}, in Kenyan time.</p>
+        {summary?.day_closed ? <Badge tone="muted">Cash for this day is counted</Badge> : null}
       </Card>
 
       {summary ? (
@@ -141,8 +168,27 @@ export default async function MoneyPage({ params, searchParams }: MoneyPageProps
             <p className="text-ink text-base">Orders paid: {summary.sales.orders_count}</p>
             <p className="text-ink text-base">M-Pesa: {money(summary.sales.mpesa_minor)}</p>
             <p className="text-ink text-base">Cash: {money(summary.sales.cash_minor)}</p>
+            <p className="text-ink text-base font-semibold">
+              Orders total: {money(summary.sales.total_minor)}
+            </p>
+            <p className="text-ink text-base">Quick sales: {summary.quick_sales.count}</p>
+            <p className="text-ink text-base">
+              Quick sales M-Pesa: {money(summary.quick_sales.mpesa_minor)}
+            </p>
+            <p className="text-ink text-base">
+              Quick sales cash: {money(summary.quick_sales.cash_minor)}
+            </p>
+            <p className="text-ink text-base font-semibold">
+              Quick sales total: {money(summary.quick_sales.total_minor)}
+            </p>
+            {summary.quick_sales.discount_minor > 0 ? (
+              <p className="text-ink-soft text-sm">
+                Quick sales were sold for {money(summary.quick_sales.discount_minor)} less than the
+                list price.
+              </p>
+            ) : null}
             <p className="text-ink text-lg font-semibold">
-              Total sales: {money(summary.sales.total_minor)}
+              Total sales: {money(summary.sales.total_minor + summary.quick_sales.total_minor)}
             </p>
           </Card>
 
@@ -180,14 +226,76 @@ export default async function MoneyPage({ params, searchParams }: MoneyPageProps
               Sales minus expenses: {formatSigned(summary.net_minor, code, units)}
             </p>
             <p className="text-ink-soft text-sm">
-              This counts orders marked paid on this day. Walk in sales that are not placed through
-              your shop link are not included yet.
+              This counts orders marked paid on this day and quick sales recorded on this day.
             </p>
           </Card>
         </>
       ) : (
         <Alert tone="error">The summary could not be loaded. Please try again.</Alert>
       )}
+
+      <Card>
+        <h2 className="font-display text-title text-ink">Quick sales on this day</h2>
+        {quickSales.length === 0 ? (
+          <p className="text-ink-soft text-base">Nothing recorded for this day.</p>
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {quickSales.map((sale) => (
+              <li
+                key={sale.id}
+                className="border-hairline flex flex-col gap-2 border-b pb-4 last:border-b-0 last:pb-0"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className={sale.voided_at ? 'text-ink-soft line-through' : 'text-ink'}>
+                    {timeLabel(sale.created_at)}, {sourceLabels[sale.method]}, received{' '}
+                    {money(sale.received_minor)}
+                  </span>
+                  {sale.voided_at ? <Badge tone="muted">Cancelled</Badge> : null}
+                </div>
+                <ul className="text-ink-soft flex flex-col gap-1 text-sm">
+                  {sale.items.map((item) => (
+                    <li key={`${sale.id}-${item.product_name}-${item.variant_label}`}>
+                      {item.quantity} x {item.product_name}, {item.variant_label}
+                    </li>
+                  ))}
+                </ul>
+                {sale.received_minor < sale.list_total_minor ? (
+                  <p className="text-ink-soft text-sm">
+                    List price {money(sale.list_total_minor)}, lowered by{' '}
+                    {money(sale.list_total_minor - sale.received_minor)}.
+                  </p>
+                ) : null}
+                {sale.note ? <p className="text-ink-soft text-sm">{sale.note}</p> : null}
+                {sale.void_reason ? (
+                  <p className="text-ink-soft text-sm">Cancelled because: {sale.void_reason}</p>
+                ) : null}
+                {isOwner && !sale.voided_at ? (
+                  <form action={voidQuickSaleAction} className="flex flex-col gap-2 sm:flex-row">
+                    <input type="hidden" name="quickSaleId" value={sale.id} />
+                    <input type="hidden" name="slug" value={shop.slug} />
+                    <input type="hidden" name="date" value={day} />
+                    <input
+                      name="reason"
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={200}
+                      placeholder="Why cancel it?"
+                      className={fieldClass}
+                    />
+                    <button
+                      type="submit"
+                      className={buttonClasses('secondary', 'w-full sm:w-auto')}
+                    >
+                      Cancel sale
+                    </button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <Card>
         <h2 className="font-display text-title text-ink">Add an expense</h2>
