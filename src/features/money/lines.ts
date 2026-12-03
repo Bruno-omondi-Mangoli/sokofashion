@@ -36,3 +36,36 @@ export function parseSaleLines(formData: FormData): SaleLines {
   }
   return { ok: true, lines };
 }
+
+export const MAX_COUNT_LINES = 300;
+export const MAX_COUNT_QUANTITY = 100000;
+
+export type CountLine = { product_id: string; quantity: number };
+export type CountLines = { ok: true; lines: CountLine[] } | { ok: false; problem: 'countinvalid' };
+
+/* Reads the count_<product id> fields of the closing count form. Empty means not counted, 0 means counted and none left. */
+export function parseCountLines(formData: FormData): CountLines {
+  const lines: CountLine[] = [];
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith('count_')) {
+      continue;
+    }
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (text === '') {
+      continue;
+    }
+    const id = key.slice(6);
+    if (!UUID_PATTERN.test(id) || !/^\d{1,6}$/.test(text)) {
+      return { ok: false, problem: 'countinvalid' };
+    }
+    const quantity = Number(text);
+    if (quantity > MAX_COUNT_QUANTITY) {
+      return { ok: false, problem: 'countinvalid' };
+    }
+    lines.push({ product_id: id, quantity });
+  }
+  if (lines.length > MAX_COUNT_LINES) {
+    return { ok: false, problem: 'countinvalid' };
+  }
+  return { ok: true, lines };
+}

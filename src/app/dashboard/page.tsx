@@ -61,6 +61,13 @@ function shopActions(slug: string) {
       ownerOnly: true,
     },
     {
+      href: `/dashboard/closing-count/${slug}`,
+      label: 'Closing count',
+      text: 'At the end of your shift, count the cash and the items in the shop and type what you counted.',
+      variant: 'secondary' as const,
+      ownerOnly: false,
+    },
+    {
       href: `/s/${slug}`,
       label: 'View shop',
       text: 'See your shop the way buyers see it.',
