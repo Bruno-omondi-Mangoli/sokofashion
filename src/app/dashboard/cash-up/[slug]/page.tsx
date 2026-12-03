@@ -12,6 +12,7 @@ import { confirmCashUpAction, voidCashUpAction } from '@/features/money/actions'
 import { BACKDATE_DAYS, addDays, dayLabel, nairobiToday, parseDay } from '@/features/money/dates';
 import { problemMessage } from '@/features/money/errors';
 import { formatSigned } from '@/features/money/format';
+import { getClosingCountReport } from '@/features/money/count-queries';
 import { getCashUpPreview, getRecentCashUps } from '@/features/money/queries';
 import { findMemberShop } from '@/features/shops/access';
 import { getCurrencyMinorUnits } from '@/features/storefront/queries';
@@ -88,6 +89,7 @@ export default async function CashUpPage({ params, searchParams }: CashUpPagePro
 
   const result = await getCashUpPreview(supabase, shop.id, day);
   const recent = await getRecentCashUps(supabase, shop.id);
+  const counts = await getClosingCountReport(supabase, shop.id, day);
   const latestId = recent.find((item) => !item.voided_at)?.id ?? null;
   const message = problemMessage(problem);
 
@@ -221,6 +223,94 @@ export default async function CashUpPage({ params, searchParams }: CashUpPagePro
           </Card>
         </>
       ) : null}
+
+      <Card>
+        <h2 className="font-display text-title text-ink">Closing counts on this day</h2>
+        {counts.length === 0 ? (
+          <p className="text-ink-soft text-base">Nobody saved a count on this day.</p>
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {counts.map((count) => {
+              const different = count.items.filter(
+                (item) => item.counted_qty !== null && item.counted_qty !== item.expected_qty,
+              );
+              const notCounted = count.items.filter((item) => item.counted_qty === null);
+              const stockValue = count.items.reduce(
+                (sum, item) =>
+                  item.counted_qty === null
+                    ? sum
+                    : sum + (item.counted_qty - item.expected_qty) * item.unit_price_minor,
+                0,
+              );
+              return (
+                <li
+                  key={count.id}
+                  className="border-hairline flex flex-col gap-2 border-b pb-4 last:border-b-0 last:pb-0"
+                >
+                  <p className="text-ink text-base font-semibold">
+                    {new Date(count.created_at).toLocaleTimeString('en-KE', {
+                      timeZone: 'Africa/Nairobi',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                    , counted by the {count.counted_by_role}
+                  </p>
+                  <p className="text-ink text-base">
+                    Cash counted {money(count.counted_cash_minor)}, expected{' '}
+                    {money(count.expected_cash_minor)}, difference{' '}
+                    {formatSigned(count.cash_difference_minor, code, units)}
+                  </p>
+                  {!count.float_known ? (
+                    <p className="text-ink-soft text-sm">
+                      No cash up exists yet, so the expected cash leaves out the cash the shop
+                      started with.
+                    </p>
+                  ) : null}
+                  {count.cash_after_minor !== 0 ? (
+                    <p className="text-ink-soft text-sm">
+                      Cash recorded after this count:{' '}
+                      {formatSigned(count.cash_after_minor, code, units)}
+                    </p>
+                  ) : null}
+                  {different.length === 0 && notCounted.length === 0 ? (
+                    <p className="text-ink-soft text-sm">Every item counted matches the system.</p>
+                  ) : null}
+                  {different.length > 0 ? (
+                    <ul className="text-ink flex flex-col gap-1 text-sm">
+                      {different.map((item) => (
+                        <li key={item.product_name}>
+                          {item.product_name}: counted {item.counted_qty}, system{' '}
+                          {item.expected_qty}, worth{' '}
+                          {formatSigned(
+                            ((item.counted_qty ?? 0) - item.expected_qty) * item.unit_price_minor,
+                            code,
+                            units,
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {different.length > 0 ? (
+                    <p className="text-ink text-sm font-semibold">
+                      Stock difference in money: {formatSigned(stockValue, code, units)}
+                    </p>
+                  ) : null}
+                  {notCounted.length > 0 ? (
+                    <p className="text-ink-soft text-sm">
+                      Not counted: {notCounted.map((item) => item.product_name).join(', ')}
+                    </p>
+                  ) : null}
+                  {count.note ? <p className="text-ink-soft text-sm">{count.note}</p> : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="text-ink-soft text-xs">
+          Stock differences are worth the product list price. A count does not change the stock. Use
+          a count correction on the product to fix it.
+        </p>
+      </Card>
 
       <Card>
         <h2 className="font-display text-title text-ink">Earlier cash ups</h2>
