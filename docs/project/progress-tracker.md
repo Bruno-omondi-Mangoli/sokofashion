@@ -2,9 +2,9 @@
 
 Last updated: 3 December 2026
 Current phase: Phase 8
-Current chunk: Chunk 36, quick sales with stock, cash up and the day lock (pull request, merge and staging push in progress, see the steps in the chat)
-Next chunk: Chunk 37, the blind physical stock count (D098): owner counts every variant without seeing the system quantity, the database shows each difference with its money value, confirming writes correction rows with notes. Before starting, confirm D098 with the owner.
-After that: customer debts (credit sales), then reports, then owner only cost prices (D047)
+Current chunk: Chunk 37, closing counts of cash and stock for the owner (D100, D101), pull request open
+Next chunk: Chunk 38, customer debts (credit sales). Before starting, ask the owner how the pilot shops record debts today.
+After that: reports, then owner only cost prices (D047
 
 ## Phases
 
@@ -112,6 +112,7 @@ Stock: stock_movements.quantity_change summed per variant. Orders and quick sale
 Variants: size, colour, shade, volume_ml, expires_on, price_minor (can be empty), is_active.
 Anonymous visitors (anon) can read only categories and countries as tables, and can run only get_public_shop, get_public_product, get_public_browse, get_public_checkout_info, place_order, lookup_order and submit_payment. Signed in users can also run the owner, manager and team functions listed above, and each refuses by role or membership. Countries is read only for everybody (D068).
 All public functions have a fixed search_path.
+Closing counts hold shop_id, count_date, counted_cash_minor, expected_cash_minor, cash_difference_minor, float_known, note and created_by. Closing count items hold product, counted_qty (empty when not counted), expected_qty and the unit price. Only the owner reads them. Error SF021 means too many counts today.
 
 ## Useful commands
 
@@ -207,6 +208,7 @@ Health check: http://localhost:3000/api/health
 - Generated TypeScript types for the database: deferred, results are checked with Zod instead (D051), revisit in Phase 11
 - Font warning "Failed to find font override values" for Atkinson Hyperlegible Next: harmless, silence with adjustFontFallback false in src/app/layout.tsx if not done yet
 - Lawyer questions for Phase 12: foreign Supabase region and Privacy Policy wording, collecting emails, collecting buyer names, phone numbers and delivery addresses, keeping phone numbers in the order lookup attempts table for up to a day, keeping M-Pesa codes and amounts, the shop WhatsApp number and payment instructions being public, ODPC registration, browser storage notice for the cart, trademark and impersonation clause, prohibited and counterfeit goods and image rights clause, takedown process, marketplace duties for disputes and refunds, public price and consumer protection rules for online sellers, controller and processor roles for staff data, data processing agreement with the email provider, font licences, staff activity records and retention
+  The attendant can see stock levels, so the closing stock count is only partly blind (D100). A count does not fix stock (D101). A closing count taken after the owner's cash up compares against the carried float.
 
 ## Notes for the next chat
 
