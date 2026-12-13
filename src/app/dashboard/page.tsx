@@ -54,6 +54,20 @@ function shopActions(slug: string) {
       ownerOnly: false,
     },
     {
+      href: `/dashboard/credit-sale/${slug}`,
+      label: 'Credit sale',
+      text: 'Record a customer who takes goods now and pays later. The stock goes down now.',
+      variant: 'secondary' as const,
+      ownerOnly: false,
+    },
+    {
+      href: `/dashboard/debts/${slug}`,
+      label: 'Debts',
+      text: 'See who owes the shop, record payments and see what is overdue.',
+      variant: 'secondary' as const,
+      ownerOnly: false,
+    },
+    {
       href: `/dashboard/cash-up/${slug}`,
       label: 'Cash up',
       text: 'Count the cash at the end of the day and lock the day.',

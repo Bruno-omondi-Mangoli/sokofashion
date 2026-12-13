@@ -99,6 +99,8 @@ export const cashUpPreviewSchema = z.object({
   opening_float_minor: minor,
   cash_orders_minor: minor,
   cash_quick_minor: minor,
+  /* Can be below zero when a payment of an earlier day is reversed inside the period */
+  cash_debt_minor: z.number().int().default(0),
   cash_expenses_minor: minor,
   discounts_minor: minor,
   quick_count: minor,

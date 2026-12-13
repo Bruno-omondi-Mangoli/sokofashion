@@ -149,6 +149,9 @@ export default async function CashUpPage({ params, searchParams }: CashUpPagePro
               Cash from quick sales: {money(result.preview.cash_quick_minor)}
             </p>
             <p className="text-ink text-base">
+              Cash from debt payments: {formatSigned(result.preview.cash_debt_minor, code, units)}
+            </p>
+            <p className="text-ink text-base">
               Cash expenses: {money(result.preview.cash_expenses_minor)}
             </p>
             <p className="text-ink text-lg font-semibold">
