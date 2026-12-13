@@ -25,6 +25,11 @@ export const closingCountReportSchema = z.array(
     float_known: z.boolean(),
     note: z.string().nullable(),
     cash_after_minor: z.number().int(),
+    /* Empty on counts saved before M-Pesa was added */
+    counted_mpesa_minor: z.number().int().nonnegative().nullable(),
+    expected_mpesa_minor: z.number().int().nullable(),
+    mpesa_difference_minor: z.number().int().nullable(),
+    mpesa_after_minor: z.number().int().nullable(),
     items: z.array(countItemSchema),
   }),
 );
@@ -35,5 +40,6 @@ export const closingCountInputSchema = z.object({
   shopId: z.string().uuid(),
   slug: z.string().regex(SHOP_LINK_PATTERN),
   counted: z.string().max(20),
+  mpesa: z.string().max(20),
   note: z.string().max(400),
 });

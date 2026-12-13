@@ -19,6 +19,7 @@ const messages = new Map<string, string>([
   ['unavailable', 'One of the items is not available.'],
   ['countlimit', 'Too many counts were saved today.'],
   ['amountformat', 'Please type the cash amount, such as 15000.'],
+  ['mpesaformat', 'Please type the M-Pesa total, such as 8000. Type 0 if nothing came in.'],
   ['failed', 'That did not work. Please try again.'],
 ]);
 

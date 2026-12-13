@@ -14,19 +14,20 @@ const currencyRowSchema = z.object({ currency_code: z.string() });
 
 /*
  * Saves a closing count. This only asks. submit_closing_count checks the team,
- * works out the expected cash and stock, and keeps them frozen. Nothing is shown back.
+ * works out the expected cash, M-Pesa and stock, and keeps them frozen. Nothing is shown back.
  */
 export async function submitClosingCountAction(formData: FormData): Promise<void> {
   const parsed = closingCountInputSchema.safeParse({
     shopId: formData.get('shopId'),
     slug: formData.get('slug'),
     counted: String(formData.get('counted') ?? ''),
+    mpesa: String(formData.get('mpesa') ?? ''),
     note: String(formData.get('note') ?? ''),
   });
   if (!parsed.success) {
     redirect('/dashboard');
   }
-  const { shopId, slug, counted, note } = parsed.data;
+  const { shopId, slug, counted, mpesa, note } = parsed.data;
   const base = `/dashboard/closing-count/${slug}`;
 
   const lines = parseCountLines(formData);
@@ -54,10 +55,15 @@ export async function submitClosingCountAction(formData: FormData): Promise<void
   if (cashMinor === null) {
     redirect(`${base}?problem=amountformat`);
   }
+  const mpesaMinor = toMinorUnits(mpesa, units);
+  if (mpesaMinor === null) {
+    redirect(`${base}?problem=mpesaformat`);
+  }
 
   const { error } = await supabase.rpc('submit_closing_count', {
     target_shop_id: shopId,
     cash_counted_minor: cashMinor,
+    mpesa_counted_minor: mpesaMinor,
     item_list: lines.lines,
     count_note: note,
   });
