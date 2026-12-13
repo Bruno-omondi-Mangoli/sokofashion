@@ -71,9 +71,9 @@ export default async function ClosingCountPage({ params, searchParams }: Closing
       <Card>
         <h2 className="font-display text-title text-ink">{shop.name}</h2>
         <p className="text-ink-soft text-base">
-          Do this when your shift ends. Count the cash in the till, then count how many of each item
-          are in the shop, all colours and sizes together. Type exactly what you counted. The owner
-          compares it with the sales.
+          Do this when your shift ends. Count the cash in the till, check the M-Pesa total, then
+          count how many of each item are in the shop, all colours and sizes together. Type exactly
+          what you counted. The owner compares it with the sales.
         </p>
       </Card>
 
@@ -87,6 +87,25 @@ export default async function ClosingCountPage({ params, searchParams }: Closing
             Cash in the till ({currency.data.currency_code})
             <input
               name="counted"
+              type="text"
+              inputMode="decimal"
+              required
+              maxLength={20}
+              className={fieldClass}
+            />
+          </label>
+        </Card>
+
+        <Card>
+          <h3 className="font-display text-ink text-lg">M-Pesa</h3>
+          <p className="text-ink-soft text-sm">
+            Open the M-Pesa messages on the shop phone and add up all the money received today so
+            far. Count Till, Paybill and Pochi la Biashara together. Type 0 if nothing came in.
+          </p>
+          <label className="flex flex-col gap-1 text-base font-semibold">
+            M-Pesa received today so far ({currency.data.currency_code})
+            <input
+              name="mpesa"
               type="text"
               inputMode="decimal"
               required

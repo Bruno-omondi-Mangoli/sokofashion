@@ -41,7 +41,7 @@ returns void
 language plpgsql
 as $$
 begin
-  perform set_config('test.' || k, public.submit_closing_count(shop, cash, items, note)::text, true);
+  perform set_config('test.' || k, public.submit_closing_count(shop, cash, 0::bigint, items, note)::text, true);
 exception when others then
   perform set_config('test.' || k, 'ERR ' || sqlstate, true);
 end;
@@ -224,10 +224,10 @@ select is((select count(*)::int from public.products where shop_id = 'aaaaaaaa-a
 select is((select count(*)::int from public.stock_movements where shop_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'), 3, 'fixture: alpha has three stock rows');
 
 /* Permissions */
-select is(has_function_privilege('anon', 'public.submit_closing_count(uuid, bigint, jsonb, text)', 'execute'), false, 'anon cannot submit a closing count');
+select is(has_function_privilege('anon', 'public.submit_closing_count(uuid, bigint, bigint, jsonb, text)', 'execute'), false, 'anon cannot submit a closing count');
 select is(has_function_privilege('anon', 'public.get_closing_count_report(uuid, date)', 'execute'), false, 'anon cannot read the closing count report');
 select is(has_function_privilege('anon', 'public.list_countable_products(uuid)', 'execute'), false, 'anon cannot list countable products');
-select is(has_function_privilege('authenticated', 'public.submit_closing_count(uuid, bigint, jsonb, text)', 'execute'), true, 'authenticated can run submit_closing_count');
+select is(has_function_privilege('authenticated', 'public.submit_closing_count(uuid, bigint, bigint, jsonb, text)', 'execute'), true, 'authenticated can run submit_closing_count');
 select is(has_function_privilege('authenticated', 'public.get_closing_count_report(uuid, date)', 'execute'), true, 'authenticated can run get_closing_count_report');
 select is(has_function_privilege('authenticated', 'public.list_countable_products(uuid)', 'execute'), true, 'authenticated can run list_countable_products');
 select is(has_table_privilege('anon', 'public.closing_counts', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'), false, 'anon has no permission on closing counts');

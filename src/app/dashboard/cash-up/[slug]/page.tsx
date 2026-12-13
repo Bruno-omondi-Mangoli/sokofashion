@@ -272,6 +272,23 @@ export default async function CashUpPage({ params, searchParams }: CashUpPagePro
                       {formatSigned(count.cash_after_minor, code, units)}
                     </p>
                   ) : null}
+                  {count.counted_mpesa_minor === null ||
+                  count.expected_mpesa_minor === null ||
+                  count.mpesa_difference_minor === null ? (
+                    <p className="text-ink-soft text-sm">M-Pesa not counted.</p>
+                  ) : (
+                    <p className="text-ink text-base">
+                      M-Pesa counted {money(count.counted_mpesa_minor)}, expected{' '}
+                      {money(count.expected_mpesa_minor)}, difference{' '}
+                      {formatSigned(count.mpesa_difference_minor, code, units)}
+                    </p>
+                  )}
+                  {count.mpesa_after_minor !== null && count.mpesa_after_minor !== 0 ? (
+                    <p className="text-ink-soft text-sm">
+                      M-Pesa recorded after this count:{' '}
+                      {formatSigned(count.mpesa_after_minor, code, units)}
+                    </p>
+                  ) : null}
                   {different.length === 0 && notCounted.length === 0 ? (
                     <p className="text-ink-soft text-sm">Every item counted matches the system.</p>
                   ) : null}
