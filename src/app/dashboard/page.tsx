@@ -47,6 +47,14 @@ function shopActions(slug: string) {
       managersUp: true,
     },
     {
+      href: `/dashboard/report/${slug}`,
+      label: 'Monthly report',
+      text: 'See a whole month: money received, credit, expenses and best selling items.',
+      variant: 'secondary' as const,
+      ownerOnly: false,
+      managersUp: true,
+    },
+    {
       href: `/dashboard/quick-sale/${slug}`,
       label: 'Quick sale',
       text: 'Record a customer who buys in the shop. The stock goes down by what they bought.',
