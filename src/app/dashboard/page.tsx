@@ -32,6 +32,13 @@ function shopActions(slug: string) {
       ownerOnly: false,
     },
     {
+      href: `/dashboard/costs/${slug}`,
+      label: 'Product costs',
+      text: 'Type what each item costs you, so the report can show your estimated profit. Only you see it.',
+      variant: 'secondary' as const,
+      ownerOnly: true,
+    },
+    {
       href: `/dashboard/orders/${slug}`,
       label: 'Orders',
       text: 'See who ordered and contact the buyer.',

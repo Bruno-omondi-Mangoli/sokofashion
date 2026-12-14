@@ -244,10 +244,52 @@ export default async function ReportPage({ params, searchParams }: ReportPagePro
             <h2 className="font-display text-title text-ink">Money received minus expenses</h2>
             <p className="text-ink text-lg font-semibold">{signed(report.net_minor)}</p>
             <p className="text-ink-soft text-sm">
-              This is not your profit. It does not subtract what the goods cost you, because cost
-              prices are not recorded yet. Credit sales that are not paid yet are not in it either.
+              This is not your profit. It does not subtract what the goods cost you, and credit
+              sales that are not paid yet are not in it.
+              {report.profit ? ' Your estimated profit is below.' : ''}
             </p>
           </Card>
+
+          {report.profit ? (
+            <Card>
+              <h2 className="font-display text-title text-ink">Estimated profit</h2>
+              <p className="text-ink text-base">
+                Sales earned: {signed(report.profit.sales_earned_minor)}
+              </p>
+              <p className="text-ink-soft text-sm">
+                Orders paid, plus quick sales, plus everything sold on credit this month, minus
+                debts written off this month.
+              </p>
+              <p className="text-ink text-base">
+                Cost of the goods sold: {money(report.profit.cogs_minor)}
+              </p>
+              <p className="text-ink text-base">Expenses: {money(report.profit.expenses_minor)}</p>
+              <p className="text-ink text-lg font-semibold">
+                Estimated profit: {signed(report.profit.profit_minor)}
+              </p>
+              {report.profit.missing_cost_units > 0 ? (
+                <Alert tone="info">
+                  {report.profit.missing_cost_units}{' '}
+                  {report.profit.missing_cost_units === 1 ? 'item sold has' : 'items sold have'} no
+                  cost yet ({report.profit.missing_cost_items.slice(0, 10).join(', ')}
+                  {report.profit.missing_cost_items.length > 10
+                    ? ` and ${report.profit.missing_cost_items.length - 10} more`
+                    : ''}
+                  ). They count as costing nothing, so the profit is too high by what they cost.{' '}
+                  <Link
+                    href={`/dashboard/costs/${shop.slug}`}
+                    className="text-primary font-semibold underline underline-offset-4"
+                  >
+                    Add costs
+                  </Link>
+                </Alert>
+              ) : null}
+              <p className="text-ink-soft text-xs">
+                This is an estimate. Each sale uses the cost that was in effect on its day, not the
+                exact price of the batch it came from.
+              </p>
+            </Card>
+          ) : null}
 
           <Card>
             <h2 className="font-display text-title text-ink">Best selling items</h2>

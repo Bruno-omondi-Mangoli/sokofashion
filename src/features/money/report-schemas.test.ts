@@ -27,11 +27,34 @@ const report = {
   },
   top_items: [{ product_name: 'Dress', quantity: 6 }],
   net_minor: 4400000,
+  profit: null,
+};
+
+const profit = {
+  sales_earned_minor: 64000000,
+  cogs_minor: 45000000,
+  expenses_minor: 500000,
+  profit_minor: 18500000,
+  missing_cost_units: 2,
+  missing_cost_items: ['Bag'],
 };
 
 describe('monthReportSchema', () => {
-  it('accepts a normal report', () => {
+  it('accepts a manager report with no profit', () => {
     expect(monthReportSchema.safeParse(report).success).toBe(true);
+  });
+
+  it('accepts an owner report with profit, including a loss', () => {
+    expect(monthReportSchema.safeParse({ ...report, profit }).success).toBe(true);
+    expect(
+      monthReportSchema.safeParse({ ...report, profit: { ...profit, profit_minor: -100 } }).success,
+    ).toBe(true);
+  });
+
+  it('refuses a report with no profit key at all', () => {
+    const { profit: omitted, ...rest } = report;
+    void omitted;
+    expect(monthReportSchema.safeParse(rest).success).toBe(false);
   });
 
   it('accepts a loss and reversed debt payments', () => {

@@ -37,5 +37,16 @@ export const monthReportSchema = z.object({
   }),
   top_items: z.array(z.object({ product_name: z.string(), quantity: z.number().int().positive() })),
   net_minor: signed,
+  /* Only the owner gets this. Managers get null. */
+  profit: z
+    .object({
+      sales_earned_minor: signed,
+      cogs_minor: minor,
+      expenses_minor: minor,
+      profit_minor: signed,
+      missing_cost_units: minor,
+      missing_cost_items: z.array(z.string()),
+    })
+    .nullable(),
 });
 export type MonthReport = z.infer<typeof monthReportSchema>;
